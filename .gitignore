@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+
+# Build and generated files
+.next/
+dist/
+build/
+coverage/
+*.egg-info/
+
+# Data and artifacts
+data/raw/*
+data/processed/*
+data/interim/*
+data/external/*
+models/*.joblib
+models/*.pkl
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
