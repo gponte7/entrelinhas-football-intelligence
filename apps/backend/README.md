@@ -116,3 +116,28 @@ python -m pytest
 ```
 
 O endpoint `GET /health` serve como verificação inicial da configuração.
+
+## Camada de acesso ao banco
+
+A aplicação e o Alembic compartilham a leitura e validação de `DATABASE_URL` em
+`app.db.config`. O valor é carregado do `.env` da raiz apenas quando não está
+definido no ambiente do processo. Não registre a URL nem a envie ao frontend.
+
+O engine PostgreSQL é criado sob demanda por `app.db.engine.get_engine()`, com
+pool limitado, verificação de conexões e parâmetros SQL ocultos em logs. A
+fábrica `app.db.session.get_session_factory()` atende rotinas de ingestão; em
+rotas FastAPI, use `Depends(get_db_session)`. A dependência fecha a sessão, mas
+não confirma transações automaticamente. Controle gravações explicitamente com
+`with session.begin():`.
+
+O pool é criado sob demanda e encerrado no shutdown da aplicação. Os limites
+configurados são por processo; ajuste-os considerando o número de workers e o
+limite de conexões do PostgreSQL/Supavisor.
+
+O schema existente usa SQLAlchemy Core (`MetaData` e `Table`), não classes ORM
+declarativas. Os repositórios devem receber as tabelas de `app.db.schema` para
+evitar duplicar a modelagem aprovada. `TableRepository` fornece operações
+básicas sem confirmar transações; regras de negócio e transações pertencem aos
+serviços chamadores. O driver e a sessão são síncronos, então mantenha operações
+de banco em rotas síncronas ou mova a camada inteira para async antes de usá-la
+em rotas `async`.

@@ -1,17 +1,13 @@
 import logging.config
-import os
-from pathlib import Path
 
 from alembic import context
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.engine import Connection, URL, make_url
+from sqlalchemy.engine import Connection
 from sqlalchemy.pool import NullPool
 
+from app.db.config import get_database_url
 from app.db.schema import metadata
 
-
-load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 
 config = context.config
 if config.config_file_name is not None:
@@ -20,21 +16,9 @@ if config.config_file_name is not None:
 target_metadata = metadata
 
 
-def _database_url() -> URL:
-    raw_url = os.environ.get("DATABASE_URL")
-    if not raw_url:
-        raise RuntimeError("DATABASE_URL must be set to run Alembic.")
-    url = make_url(raw_url)
-    if url.drivername == "postgresql":
-        url = url.set(drivername="postgresql+psycopg")
-    if url.drivername != "postgresql+psycopg":
-        raise RuntimeError("DATABASE_URL must use PostgreSQL with the psycopg driver.")
-    return url
-
-
 def run_migrations_offline() -> None:
     context.configure(
-        url=_database_url(),
+        url=get_database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -61,7 +45,12 @@ def run_migrations_online() -> None:
         _run_with_connection(connection)
         return
 
-    connectable = create_engine(_database_url(), poolclass=NullPool)
+    connectable = create_engine(
+        get_database_url(),
+        poolclass=NullPool,
+        echo=False,
+        hide_parameters=True,
+    )
     try:
         with connectable.connect() as connection:
             _run_with_connection(connection)

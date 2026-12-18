@@ -1,16 +1,9 @@
-import os
-from pathlib import Path
-from uuid import uuid4
-
 import pytest
 from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
 
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
 CHECK_CONSTRAINT_RENAMES = (
     (
         "data_ingestion_runs",
@@ -120,42 +113,6 @@ def _check_constraint_definitions(connection, schema_name: str) -> dict:
             table_name, schema=schema_name
         )
     }
-
-
-def _test_database_url() -> str:
-    raw_url = os.environ.get("TEST_DATABASE_URL")
-    if not raw_url:
-        pytest.skip("Set TEST_DATABASE_URL to run PostgreSQL integration tests.")
-    url = make_url(raw_url)
-    if (
-        url.drivername != "postgresql+psycopg"
-        or url.host not in {"localhost", "127.0.0.1", "::1"}
-        or not (url.database or "").endswith("_test")
-    ):
-        pytest.fail(
-            "TEST_DATABASE_URL must use psycopg, a loopback host, and a database "
-            "name ending in _test."
-        )
-    return raw_url
-
-
-@pytest.fixture
-def migrated_connection():
-    engine = create_engine(_test_database_url())
-    connection = engine.connect()
-    transaction = connection.begin()
-    schema_name = f"migration_test_{uuid4().hex}"
-    try:
-        connection.exec_driver_sql(f'CREATE SCHEMA "{schema_name}"')
-        connection.exec_driver_sql(f'SET LOCAL search_path TO "{schema_name}"')
-        config = Config(str(BACKEND_ROOT / "alembic.ini"))
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
-        yield connection, config, schema_name
-    finally:
-        transaction.rollback()
-        connection.close()
-        engine.dispose()
 
 
 def _insert_id(connection, statement: str, **parameters) -> int:
