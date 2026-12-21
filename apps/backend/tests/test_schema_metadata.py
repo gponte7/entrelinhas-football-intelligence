@@ -1,4 +1,11 @@
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    ForeignKeyConstraint,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.schema import Identity
 
 from app.db.schema import metadata
@@ -124,3 +131,49 @@ def test_statistics_are_unique_per_match_and_entity() -> None:
             and constraint.columns.keys() == ["match_id", entity_column]
             for constraint in table.constraints
         )
+
+
+def test_statsbomb_catalog_columns_and_constraints_are_in_metadata() -> None:
+    sources = metadata.tables["data_sources"]
+    competitions = metadata.tables["competitions"]
+    runs = metadata.tables["data_ingestion_runs"]
+
+    assert isinstance(sources.c.source_key.type, Text)
+    assert sources.c.source_key.nullable is False
+    assert any(
+        isinstance(constraint, UniqueConstraint)
+        and constraint.columns.keys() == ["source_key"]
+        and constraint.name == "uq_data_sources_source_key"
+        for constraint in sources.constraints
+    )
+
+    for column_name in ("competition_youth", "competition_international"):
+        column = competitions.c[column_name]
+        assert isinstance(column.type, Boolean)
+        assert column.nullable is True
+        assert column.default is None
+        assert column.server_default is None
+
+    for column_name in (
+        "records_inserted",
+        "records_updated",
+        "records_rejected",
+    ):
+        column = runs.c[column_name]
+        assert isinstance(column.type, BigInteger)
+        assert column.nullable is False
+        assert str(column.server_default.arg) == "0"
+
+    assert any(
+        isinstance(constraint, CheckConstraint)
+        and constraint.name == "ck_data_ingestion_runs_nonnegative_operation_counts"
+        and all(
+            f"{column_name} >= 0" in str(constraint.sqltext)
+            for column_name in (
+                "records_inserted",
+                "records_updated",
+                "records_rejected",
+            )
+        )
+        for constraint in runs.constraints
+    )

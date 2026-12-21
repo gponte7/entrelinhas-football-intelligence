@@ -22,13 +22,14 @@ representa zero.
 | Coluna | Tipo PostgreSQL | Nulável | Descrição |
 |---|---|---:|---|
 | `id` | `BIGINT GENERATED ALWAYS AS IDENTITY` | Não | Identificador interno (PK). |
+| `source_key` | `TEXT` | Não | Chave estável e única da fonte, independente do nome de exibição. |
 | `name` | `TEXT` | Não | Nome legível da fonte. Não é identificador de entidades esportivas. |
 | `provider` | `TEXT` | Sim | Organização ou provedor que publica a fonte. |
 | `created_at` | `TIMESTAMPTZ` | Não | Momento de cadastro; padrão `now()`. |
 
-**Constraints:** PK em `id`; sem `UNIQUE` ou `CHECK` adicional previsto.
+**Constraints:** PK em `id`; `UNIQUE (source_key)`.
 **Índices de consulta:** nenhum índice adicional previsto; a PK atende à
-referência por ID.
+referência por ID e a constraint única atende à identificação estável da fonte.
 
 ## `data_ingestion_runs`
 
@@ -42,15 +43,21 @@ referência por ID.
 | `started_at` | `TIMESTAMPTZ` | Não | Início da execução. |
 | `finished_at` | `TIMESTAMPTZ` | Sim | Fim; nulo enquanto estiver em execução ou se não houver término registrado. |
 | `source_version` | `TEXT` | Sim | Versão ou commit da fonte/conjunto de dados processado. |
-| `records_read` | `BIGINT` | Não | Registros lidos; padrão `0`. |
-| `records_written` | `BIGINT` | Não | Registros gravados; padrão `0`. |
+| `records_read` | `BIGINT` | Não | Objetos de origem lidos; padrão `0`. |
+| `records_written` | `BIGINT` | Não | Soma de entidades inseridas e atualizadas; padrão `0`. Mantida por compatibilidade histórica. |
+| `records_inserted` | `BIGINT` | Não | Entidades inseridas; padrão `0`. |
+| `records_updated` | `BIGINT` | Não | Entidades atualizadas; padrão `0`. |
+| `records_rejected` | `BIGINT` | Não | Objetos de origem rejeitados; padrão `0`. |
 | `error_message` | `TEXT` | Sim | Resumo do erro, quando a execução falhar. |
 | `created_at` | `TIMESTAMPTZ` | Não | Momento de cadastro; padrão `now()`. |
 
 **Constraints:** FK `source_id`; `UNIQUE (source_id, id)` como chave candidata
 necessária para a FK composta de proveniência; `CHECK (status IN ('running',
-'succeeded', 'failed'))`; CHECK de não negatividade das contagens; CHECK de que
-`finished_at` é nulo ou não anterior a `started_at`.
+'succeeded', 'failed'))`; CHECKs de não negatividade das contagens; CHECK de que
+`finished_at` é nulo ou não anterior a `started_at`. As contagens de leitura e
+rejeição são objetos de origem; inserções e atualizações contam entidades. Em
+novas execuções, `records_written = records_inserted + records_updated`; não se
+impõe essa igualdade aos registros históricos.
 **Índices de consulta:** nenhum adicional proposto nesta entrega; não foi
 especificada consulta da API para histórico de ingestões.
 
@@ -126,6 +133,8 @@ externo dentro de uma fonte e tipo. Nenhum índice adicional proposto.
 | `country` | `TEXT` | Sim | País ou região associado à competição. |
 | `gender` | `TEXT` | Sim | Categoria de gênero, se informada pela fonte. |
 | `competition_type` | `TEXT` | Sim | Tipo/classificação publicado pela fonte. |
+| `competition_youth` | `BOOLEAN` | Sim | Indicador juvenil publicado pela fonte; `NULL` significa desconhecido/não informado. |
+| `competition_international` | `BOOLEAN` | Sim | Indicador internacional publicado pela fonte; `NULL` significa desconhecido/não informado. |
 | `created_at` | `TIMESTAMPTZ` | Não | Momento de cadastro; padrão `now()`. |
 
 **Constraints:** FK `source_id` e FK composta

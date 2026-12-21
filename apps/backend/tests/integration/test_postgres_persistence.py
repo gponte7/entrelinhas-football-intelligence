@@ -78,7 +78,12 @@ def test_table_repository_inserts_and_finds_record_by_id(
 
     try:
         with session.begin():
-            inserted = repository.add({"name": "integration-source"})
+            inserted = repository.add(
+                {
+                    "name": "integration-source",
+                    "source_key": "test.integration-source",
+                }
+            )
             found = repository.get_by_id(inserted["id"])
             assert found is not None
             assert found["id"] == inserted["id"]
@@ -98,7 +103,10 @@ def test_session_rollback_and_dependency_close_do_not_commit(
     try:
         transaction = repository_session.begin()
         TableRepository(repository_session, table).add(
-            {"name": "explicit-rollback"}
+            {
+                "name": "explicit-rollback",
+                "source_key": "test.explicit-rollback",
+            }
         )
         transaction.rollback()
         assert connection.execute(
@@ -113,7 +121,12 @@ def test_session_rollback_and_dependency_close_do_not_commit(
         dependency = get_db_session()
         session = next(dependency)
         repository = TableRepository(session, table)
-        pending = repository.add({"name": "dependency-close"})
+        pending = repository.add(
+            {
+                "name": "dependency-close",
+                "source_key": "test.dependency-close",
+            }
+        )
         assert pending["id"] is not None
         assert connection.execute(
             text("SELECT count(*) FROM data_sources WHERE name = :name"),

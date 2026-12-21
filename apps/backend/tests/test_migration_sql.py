@@ -46,6 +46,15 @@ def test_all_migrations_compile_to_postgresql_sql(monkeypatch) -> None:
     assert "fk_matches_season_competition" in sql
     assert "fk_matches_ingestion_run_source" in sql
     assert "uq_external_ids_source_entity_external" in sql
+    assert "uq_data_sources_source_key" in sql
+    assert "source_key TEXT" in sql
+    assert "competition_youth BOOLEAN" in sql
+    assert "competition_international BOOLEAN" in sql
+    assert "records_inserted BIGINT" in sql
+    assert "records_updated BIGINT" in sql
+    assert "records_rejected BIGINT" in sql
+    assert "ck_data_ingestion_runs_nonnegative_operation_counts" in sql
+    assert "DO $source_key_backfill$" in sql
     assert "player_metrics_model_run_unique_idx" in sql
     assert "WHERE model_run_id IS NOT NULL" in sql
     assert "player_metrics_no_model_unique_idx" in sql
@@ -67,6 +76,12 @@ def test_all_migrations_compile_to_postgresql_sql(monkeypatch) -> None:
         "data_sources",
     ):
         assert f"DROP TABLE {table_name}" in downgrade_sql
+    assert 'DROP COLUMN source_key' in downgrade_sql
+    assert 'DROP COLUMN competition_youth' in downgrade_sql
+    assert 'DROP COLUMN competition_international' in downgrade_sql
+    assert 'DROP COLUMN records_inserted' in downgrade_sql
+    assert 'DROP COLUMN records_updated' in downgrade_sql
+    assert 'DROP COLUMN records_rejected' in downgrade_sql
 
 
 def test_check_constraint_rename_migration_compiles_to_postgresql_sql(
@@ -88,7 +103,7 @@ def test_check_constraint_rename_migration_compiles_to_postgresql_sql(
     )
     command.upgrade(
         upgrade_config,
-        "0006_api_query_indexes:head",
+        "0006_api_query_indexes:0007_canonical_check_names",
         sql=True,
     )
     upgrade_sql = upgrade_output.getvalue()
@@ -108,7 +123,7 @@ def test_check_constraint_rename_migration_compiles_to_postgresql_sql(
     )
     command.downgrade(
         downgrade_config,
-        "head:0006_api_query_indexes",
+        "0007_canonical_check_names:0006_api_query_indexes",
         sql=True,
     )
     downgrade_sql = downgrade_output.getvalue()

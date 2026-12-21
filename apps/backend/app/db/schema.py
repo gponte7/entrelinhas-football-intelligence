@@ -68,9 +68,11 @@ Table(
     "data_sources",
     metadata,
     _id(),
+    Column("source_key", Text, nullable=False),
     Column("name", Text, nullable=False),
     Column("provider", Text),
     _created_at(),
+    UniqueConstraint("source_key", name="uq_data_sources_source_key"),
 )
 
 Table(
@@ -84,6 +86,9 @@ Table(
     Column("source_version", Text),
     Column("records_read", BigInteger, nullable=False, server_default=text("0")),
     Column("records_written", BigInteger, nullable=False, server_default=text("0")),
+    Column("records_inserted", BigInteger, nullable=False, server_default=text("0")),
+    Column("records_updated", BigInteger, nullable=False, server_default=text("0")),
+    Column("records_rejected", BigInteger, nullable=False, server_default=text("0")),
     Column("error_message", Text),
     _created_at(),
     ForeignKeyConstraint(
@@ -101,6 +106,10 @@ Table(
         "records_read >= 0 AND records_written >= 0", name="nonnegative_counts"
     ),
     CheckConstraint(
+        "records_inserted >= 0 AND records_updated >= 0 AND records_rejected >= 0",
+        name="nonnegative_operation_counts",
+    ),
+    CheckConstraint(
         "finished_at IS NULL OR finished_at >= started_at", name="valid_finished_at"
     ),
 )
@@ -115,6 +124,8 @@ Table(
     Column("country", Text),
     Column("gender", Text),
     Column("competition_type", Text),
+    Column("competition_youth", Boolean),
+    Column("competition_international", Boolean),
     _created_at(),
     *_provenance_constraints("competitions"),
 )

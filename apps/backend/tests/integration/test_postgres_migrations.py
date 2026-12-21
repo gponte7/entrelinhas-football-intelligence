@@ -144,6 +144,12 @@ def test_check_constraint_names_migration_is_reversible(migrated_connection) -> 
         (table_name, new_name)
         for table_name, _, new_name in CHECK_CONSTRAINT_RENAMES
     }
+    expected_canonical_names.add(
+        (
+            "data_ingestion_runs",
+            "ck_data_ingestion_runs_nonnegative_operation_counts",
+        )
+    )
 
     canonical_definitions = _check_constraint_definitions(connection, schema_name)
     assert set(canonical_definitions) == expected_canonical_names
@@ -166,13 +172,17 @@ def test_database_constraints_reject_invalid_relationships(migrated_connection) 
     connection, _, _ = migrated_connection
     source_a = _insert_id(
         connection,
-        "INSERT INTO data_sources (name) VALUES (:name) RETURNING id",
+        "INSERT INTO data_sources (name, source_key) "
+        "VALUES (:name, :source_key) RETURNING id",
         name="constraint-test-a",
+        source_key="test.constraint-a",
     )
     source_b = _insert_id(
         connection,
-        "INSERT INTO data_sources (name) VALUES (:name) RETURNING id",
+        "INSERT INTO data_sources (name, source_key) "
+        "VALUES (:name, :source_key) RETURNING id",
         name="constraint-test-b",
+        source_key="test.constraint-b",
     )
     run_a = _insert_id(
         connection,

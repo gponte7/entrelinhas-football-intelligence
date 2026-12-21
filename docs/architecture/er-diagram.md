@@ -8,6 +8,7 @@ AS IDENTITY`.
 erDiagram
     data_sources {
         BIGINT id PK
+        TEXT source_key UK
         TEXT name
         TEXT provider
         TIMESTAMPTZ created_at
@@ -22,6 +23,9 @@ erDiagram
         TEXT source_version
         BIGINT records_read
         BIGINT records_written
+        BIGINT records_inserted
+        BIGINT records_updated
+        BIGINT records_rejected
         TEXT error_message
     }
 
@@ -45,6 +49,8 @@ erDiagram
         TEXT country
         TEXT gender
         TEXT competition_type
+        BOOLEAN competition_youth
+        BOOLEAN competition_international
     }
 
     seasons {

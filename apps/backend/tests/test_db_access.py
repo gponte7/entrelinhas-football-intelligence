@@ -122,11 +122,13 @@ def test_table_repository_uses_existing_metadata_and_does_not_commit() -> None:
 
 def test_table_repository_add_returns_inserted_row_without_committing() -> None:
     session = Mock()
-    returned_row = {"id": 42, "name": "source"}
+    returned_row = {"id": 42, "source_key": "test.source", "name": "source"}
     session.execute.return_value.mappings.return_value.one.return_value = returned_row
     table = metadata.tables["data_sources"]
 
-    row = TableRepository(session, table).add({"name": "source"})
+    row = TableRepository(session, table).add(
+        {"source_key": "test.source", "name": "source"}
+    )
 
     statement = session.execute.call_args.args[0]
     compiled = statement.compile(dialect=postgresql.dialect())

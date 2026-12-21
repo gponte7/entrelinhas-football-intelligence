@@ -57,8 +57,7 @@ diagrama em [er-diagram.md](../architecture/er-diagram.md).
 
 ## Implementação das migrations
 
-As seis revisões Alembic implementam este modelo, sem alterar as decisões de
-esquema:
+As seis revisões Alembic iniciais implementam este modelo:
 
 1. `0001_sources_runs`: `data_sources` e `data_ingestion_runs`, incluindo a
    chave candidata `(source_id, id)`.
@@ -70,6 +69,15 @@ esquema:
    `player_match_stats` e `team_match_stats`.
 5. `0005_player_metrics`: métricas derivadas e os dois índices únicos parciais.
 6. `0006_api_query_indexes`: índices de consulta da API definidos no dicionário.
+
+As revisões seguintes fazem alterações aditivas:
+
+7. `0007_canonical_check_names`: padroniza os nomes de constraints CHECK.
+8. `0008_statsbomb_catalog`: adiciona chave estável à fonte, flags do catálogo
+   StatsBomb e contadores de inserção, atualização e rejeição. O backfill de
+   `source_key` reconhece somente o par exato `provider='StatsBomb'` e
+   `name='StatsBomb Open Data'`; registros legados sem mapeamento único abortam
+   a migration para resolução explícita.
 
 `apps/backend/app/db/schema.py` mantém a metadata SQLAlchemy usada pelo
 Alembic. A configuração requer `DATABASE_URL`; não há credenciais embutidas.
